@@ -24,6 +24,8 @@ export type YearDetail = {
   declarationFine: number;
   calculatedDeclarationFine: number;
   pricePerMeter: number;
+  surface?: number;
+  exemptThreshold?: number;
 };
 
 export type Result = {

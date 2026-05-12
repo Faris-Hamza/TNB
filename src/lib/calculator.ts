@@ -2,7 +2,7 @@ import {
   BASE_PENALTY_RATE,
   DECLARATION_FINE_RATE,
   DECLARATION_MIN_FINE,
-  EXEMPT_THRESHOLD,
+  getExemptThreshold,
   MIN_YEAR,
   MONTHLY_PENALTY_RATE,
 } from "@/constants/calculator";
@@ -25,7 +25,8 @@ export const calculatePenalty = (
   paymentDate: Date,
 ) => {
   const baseAmount = surface * pricePerMeter;
-  const isExempt = baseAmount < EXEMPT_THRESHOLD;
+  const exemptThreshold = getExemptThreshold(year);
+  const isExempt = baseAmount < exemptThreshold;
 
   if (isExempt) {
     return {
@@ -77,6 +78,7 @@ type BuildResultParams = {
   defaultZone: Zone;
   zoneMapByYear: Record<number, Zone>;
   declarationByYear: Record<number, boolean>;
+  surfaceByYear?: Record<number, number>;
 };
 
 export const buildCalculation = ({
@@ -87,6 +89,7 @@ export const buildCalculation = ({
   defaultZone,
   zoneMapByYear,
   declarationByYear,
+  surfaceByYear = {},
 }: BuildResultParams): Result | { error: string } => {
   const yearsToCalculate = Array.from(
     { length: currentYear - startYearValue + 1 },
@@ -100,6 +103,7 @@ export const buildCalculation = ({
 
   for (const year of yearsToCalculate) {
     const selectedZone = zoneMapByYear[year] ?? defaultZone;
+    const yearSurface = surfaceByYear[year] ?? surfaceValue;
     const rate = getApplicableRate(selectedZone.rates, year);
     if (!rate) {
       return { error: `لا توجد تعريفة محددة للسنة ${year}.` };
@@ -107,7 +111,7 @@ export const buildCalculation = ({
 
     const calculation = calculatePenalty(
       year,
-      surfaceValue,
+      yearSurface,
       rate.pricePerMeter,
       paymentDate,
     );
@@ -134,6 +138,8 @@ export const buildCalculation = ({
       declarationFine,
       calculatedDeclarationFine: calculation.base * DECLARATION_FINE_RATE,
       pricePerMeter: rate.pricePerMeter,
+      surface: yearSurface,
+      exemptThreshold: getExemptThreshold(year),
       ...calculation,
     });
   }

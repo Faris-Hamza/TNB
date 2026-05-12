@@ -186,7 +186,7 @@ export default function ResultsSection({
                 )}
                 {detail.isExempt && (
                   <span className="rounded-full bg-green-500 px-3 py-1 text-white">
-                    إعفاء أقل من 200 د.م
+                    إعفاء أقل من {detail.exemptThreshold} د.م
                   </span>
                 )}
                 {!detail.declarationFiled && (

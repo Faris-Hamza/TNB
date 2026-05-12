@@ -6,6 +6,8 @@ import {
   BASE_PENALTY_RATE,
   DECLARATION_FINE_RATE,
   DECLARATION_MIN_FINE,
+  EXEMPT_THRESHOLD_BEFORE_2021,
+  EXEMPT_THRESHOLD_FROM_2021,
   MIN_YEAR,
   MONTHLY_PENALTY_RATE,
 } from "@/constants/calculator";
@@ -19,6 +21,7 @@ export default function Home() {
   const [startYear, setStartYear] = useState("");
   const [defaultZoneId, setDefaultZoneId] = useState("");
   const [zoneByYear, setZoneByYear] = useState<Record<number, string>>({});
+  const [surfaceByYear, setSurfaceByYear] = useState<Record<number, number>>({});
   const [declarationByYear, setDeclarationByYear] = useState<
     Record<number, boolean>
   >({});
@@ -44,6 +47,11 @@ export default function Home() {
   const declarationFineInfo = useMemo(
     () =>
       `غرامة التصريح: ${DECLARATION_FINE_RATE * 100}% من الأساس وبحد أدنى ${DECLARATION_MIN_FINE} درهم عند عدم التصريح.`,
+    [],
+  );
+  const exemptThresholdInfo = useMemo(
+    () =>
+      `الإعفاء: أقل من ${EXEMPT_THRESHOLD_BEFORE_2021} درهم قبل 2021، وأقل من ${EXEMPT_THRESHOLD_FROM_2021} درهم من 2021 فما فوق.`,
     [],
   );
 
@@ -227,6 +235,7 @@ export default function Home() {
 	      defaultZone,
 	      zoneMapByYear,
 	      declarationByYear,
+	      surfaceByYear,
 	    });
 
     if ("error" in calculated) {
@@ -270,9 +279,7 @@ export default function Home() {
 
         <div className="mt-6 rounded-xl bg-indigo-50/80 p-4 text-sm text-indigo-900">
           <p className="font-semibold">{penaltyInfoText}</p>
-          <p className="mt-2 text-xs text-indigo-700">
-            الإعفاء عندما يكون مبلغ الأساس أقل من 200 درهم.
-          </p>
+          <p className="mt-2 text-xs text-indigo-700">{exemptThresholdInfo}</p>
           <p className="mt-1 text-xs text-red-700">{declarationFineInfo}</p>
         </div>
       </section>
@@ -346,6 +353,51 @@ export default function Home() {
                     className="h-4 w-4 accent-indigo-600"
                   />
                   تم التصريح لسنة {year}
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {years.length > 0 && (
+          <div className="mt-4 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 px-4 py-4">
+            <p className="text-sm font-semibold text-slate-700">
+              تغيير المساحة حسب السنة
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              المساحة الافتراضية هي {surface}م². أي تغيير يطبق على تلك السنة وما بعدها حتى يتم تغييره مرة أخرى.
+            </p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              {years.map((year) => (
+                <label
+                  key={year}
+                  className="space-y-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+                >
+                  <span className="text-xs text-slate-500">سنة {year}</span>
+                  <input
+                    type="number"
+                    value={surfaceByYear[year] ?? surface}
+                    onChange={(event) => {
+                      const value = event.target.value ? Number(event.target.value) : undefined;
+                      setSurfaceByYear((prev) => {
+                        const next = { ...prev };
+                        if (value === undefined || value === Number(surface)) {
+                          delete next[year];
+                        } else {
+                          next[year] = value;
+                        }
+                        Object.keys(next).forEach((key) => {
+                          const keyYear = Number(key);
+                          if (Number.isInteger(keyYear) && keyYear > year) {
+                            delete next[keyYear];
+                          }
+                        });
+                        return next;
+                      });
+                    }}
+                    className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:border-indigo-400 focus:outline-none"
+                    placeholder={surface}
+                  />
                 </label>
               ))}
             </div>
