@@ -55,7 +55,9 @@ export default function ResultsSection({
     let declarationFines = 0;
 
     for (const detail of includedDetails) {
-      totalBase += detail.base;
+      if (!detail.isExempt) {
+        totalBase += detail.base;
+      }
       totalPenalty += detail.penalty;
       declarationFines += detail.declarationFine;
     }

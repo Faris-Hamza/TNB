@@ -116,7 +116,9 @@ export const buildCalculation = ({
       paymentDate,
     );
 
-    totalBase += calculation.base;
+    if (!calculation.isExempt) {
+      totalBase += calculation.base;
+    }
     totalPenalty += calculation.penalty;
 
     const declarationFiled = Boolean(declarationByYear[year]);
